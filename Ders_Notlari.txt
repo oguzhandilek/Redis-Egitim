@@ -385,4 +385,5 @@ Redis Sentinel yapısını genel olarak Tek Bir Sentinel Sunucusunun Olduğu Mim
 		Bu komut ise sentinel'in birden fazla yedek sunucuya(slave) eşzamanlı olarak senkronize edeceği sayıyı belirtmektedir. Yani ne kadar slave sunucu varsa buradaki sayısal değer onu ifade edecektir.
 		
 		
-		Not Redis Insight'ta sentinel sunucularını eklemek için  Redis Sentinel butonu tıklaarak eklenir.
+		Not Redis Insight'ta sentinel sunucularını eklemek için  Redis Sentinel butonu tıklaarak eklenir..
+		
