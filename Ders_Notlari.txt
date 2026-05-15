@@ -1,0 +1,388 @@
+////******REDIS DERS NOTLARİ*****///////
+
+--Ne Tarz Veriler Cache'lenir?
+
+Cache'lenecek veriler, sıklıkla ve hızlı bir şekilde erişilecek veriler olmalıdır. örneğin; sık ve sürekli kullanılan eritabanı sorgulan neticesindeki veriler, konfigürasyon verileri, menü bilgileri, yetkiler vs. gibi yazılım tarafından sürekli ihtiyaç duyulacak verileri cache'lemekte fayda vardır.
+Hatta resim ve video dosyaları gibi static yapılanmalarda cache'lenebilir.
+Ancak unutulmamalıdır ki, yazılım sürecinde kullanılan her veri cache'lenmemelidirl Misal olarak, sürekli güncellenen veya kişisel olan veriler cache'lenmemelidir. Ayrıca güvenlik açısından risk teşkil eden veriler de mümkün mertebe cache'lenmeksizin işlenmelidir.
+
+	Cache'lenmeyecek verileri özetlersek eğer;
+		Güncellenen veriler
+		Kişisel veriler
+		Güvenlik açısından risk teşkil eden veriler
+		özel veriler
+		Geçici veriler
+		
+
+Cache uygulamak için In-Memory Caching ve Distributed Caching olmak üzere iki farklı yaklaşımı söz konUSUdUr.
+
+In-Memory Caching
+	Verileri uygulamanın çalıştığı bilgisayarın RAM'indecache'l eyen yaklaşımdır.
+
+Distributed Caching
+	Verileri birden fazla fiziksel makinede cache'leyen ve böylece verileri farklı noktalarda tutarak tek bir noktada saklamantan daha güvenli bir davranış sergileyen yaklaşımdır. BU yaklaşımla veriler bölünerek farklı makinelere dağıtılmaktadır. Haliyle büyük veri setleri için daha uygun ve ideal bir yaklaşımdır.
+	
+---------------------------------------------------------
+-					------------------------------------------
+----------------------------------------------------------------------------------------------
+
+Redis'i Dockerize Rtmek için CLI'dan gireceğimiz komut
+
+	docker run --name redis -p 1453:6379 -d redis
+
+Bu komutta konteynet ismimiz redis olarak yazdık ve standart olan 6379 portunu 1453 e karşılık gelecek şekilde konfigüre ettik.Artık bizim redis kontenyerimiz 1453 portu için erişelbilir olacak.
+	Komutu çalıştırdıktan sonra eğer ilk yükleme yapılmadıysa kısa bir süre yükleme yapacaktır.
+
+	docker ps 
+	bu komut ile Docker Desktop üzerinde çalışan konteynırlarımızı förebirilz ve benzersiz Id sini e sahip olabliriz.
+
+Redis CLI: Redis işlemlerinde bir asistan görevi göremlktedir.Redis'in çalışıp çalışmadığını CLI üzerinden test edebilirz.
+
+	docker exec -it <conreiner id>(benzersiz  karaktere kadar) redis-cli --raw
+	
+	--raw türkçe karakter desteği sağlar.
+Bu komutun ardında artık CLI' a bağlanmış olaağız ve ping  veya PING komutunu yazıp karşılığında PONG cevabını laıyorsak Redis çalışıyordur demektir. 
+
+----------------------------------------
+-----------------------------------------------------
+
+/////*******REDISINSIGHT İLE ARAYÜZ******************\\\\\\\\\\\\
+Docker ile çalıştırmak için
+docker run -d --name redisinsight \
+-p 5540:5540 \
+redis/redisinsight:latest
+
+Sonra tarayıcıdan:
+
+http://localhost:5540 yeterli
+
+1. Network oluştur
+docker network create redis-net
+2. Redis’i kaldır ve yeniden çalıştır
+docker stop redis
+docker rm redis
+
+docker run --name redis --network redis-net -d redis
+3. RedisInsight’ı aynı network’e al
+docker stop redisinsight
+docker rm redisinsight
+
+docker run -d --name redisinsight --network redis-net -p 5540:5540 redis/redisinsight:latest
+4. RedisInsight ayarı
+Host: redis
+Port: 6379
+
+Not: aynı networke almak isteemzsen en hzılı çözüm 👉 RedisInsight:
+
+Host: host.docker.internal
+Port : 1453
+
+////////////************* REDIS'TEKİ VERİ TÜRLERİ*********\\\\\\\\\\\\\\\\\\\\\
+
+	* String:	Redis'in en temel, en basit veri türüdür. Metinsel değerlerle birlikte her türlü veriyi saklamak için kullanılır. Hatta binary olarak resim, dosya vs. verileri de saklayabilmektedir.
+	** List:	Değerleri koleksiyonel olarak tutan bir türdür.
+	*** Set:	Verileri rastgele bir düzende unique bir biçimde tutan veri türüdür.
+	**** Sorted Set:	Set'in düzenli bir şekilde tutan versiyonudur.
+	***** Hash:	Key-Value formatında veri tutan türdür.
+	****** Streams:	Log gibi hareket eden bir veri türüdür. Streams, event'lerin oluştukları sırayla kaydedilmelerini ve daha sonra işlenmelerini sağlar.
+	******* GeospatialIndexes:	Coğrafi koordinatların saklanmasını sağlayan veri türüdür.
+
+
+/////****	
+docker exec -it 758 redis-cli --raw
+/////***** Redis String *******\\\\\\\
+
+Metinsel değerleri tutan en temel veri türüdür.
+
+KOMUT			İŞLEVİ					ÖRNEK
+
+SET				Ekleme					SET NAME hilmi
+GET				Okuma					GET NAME
+GETRANGE		Karakter Aralığı Okuma	GETRANGE NAME 1 2
+INCR & INCRBY	Arttırma				INCR SAYI
+DECR & DECRBY	Azaltma					DECR SAYI
+APPEND			Üzerine Ekleme			APPEND NAME celayir
+
+////////**** Redis Lists ****\\\\\
+
+ Değerleri koleksiyonel olarak tutan türdür
+ 
+ KOMUT			İŞLEVİ							ÖRNEK
+LPUSH			Başa Veri Ekleme			LPUSH NAMES hilmi ahmet
+LRANGE			Verileri Listelenne			LRANGE NAMES 0-1
+RPUSH			Sona Veri Ekleme			RPUSH NAMES rıfkl
+LPOP			ilk Datayı Çıkarma			LPOP NAMES
+RPOP			Son Datayı Çıkarma			RPOP NAMES
+LINDEX			Indexe Göre Datayı			LINDEX NAMES ı
+				Getirme		
+
+
+//////*****Redis Set ****\\\\\\
+
+Birbirinden farklı değerleri içeren veri kümeleri oluşturmak için kullanılan veri türüdür. Sıralama olmaksızın unique veriler tutar.
+
+
+KOMUT		İŞLEVİ						ÖRNEK
+SADD		Ekleme				SADD COLOR red blue green orange
+SREM		Silme				SREM COLOR blue
+SISMEMBER	Arama				SISMEMBER COLOR red
+SINTER		iki Set'teki		SINTER userı BOOKS user2:BOOKS
+			Kesişimi Getirir
+SCARD		Eleman Sayısını		SCARD COLOR
+			Getirir
+			
+
+
+//////**** Redis Sorted Set *****\\\\\\\
+
+Birbirinden farklı değerleri sıralı bir şekilde ve unique olarak tutan bir veri Her veriye score adı verilen değer atanır ve değerler kullanılarak veriler sıralanır.
+
+
+KOMUT			İŞLEVİ			ÖRNEK
+
+ZADD			Ekleme		ZADD TEAMS 1 A
+
+ZRANGE			Getirme		ZRANGE TEAMS 0 -1
+							ZRANGE TEAMS 0-1 WITHSCORES
+							
+REM				Silme		REM TEAMS A
+
+ZREVRANK		Sıralama	ZREVRANK TEAMS B
+				Öğrenme
+
+
+
+////**** Redis Hash *****\\\\\
+
+Key-Value formatında veri tutan veri türüdür.
+
+KOMUT			İŞLEVİ				ÖRNEK
+
+HMSET & HSET	Ekleme			HMSET EMPLOYEES username gncy
+								HSET EMPLOYEES username gncy
+								
+HMGET & HGET	Getirme			HMGET EMPLOYEES username
+
+HDEL			Silme			HDEL EMPLOYEES username
+
+HGETALL			Tümünü Getirme	HGETALL EMPLOYEES
+
+
+	HMSET <Redis Veritabanındaki Key> <Value içerisindeki Hash Verisinin Key> <Value İçerisindeki  Hash Verisinin Value>
+	
+
+
+
+
+/////***********PUB-SUB ÖZELLİĞİ***********\\\\\\\\\\\\\\\
+
+	* Redis CLI: Redis CLI üzerinden pub/sub işlemleri yapmanızı sağlar. Genellikle Redis'teki verileri düzenlemek ve pub/sub işlemlerini test etmek amacıyla kullanılabilir.
+	
+	** Redis API: Redis'in PUb/SUb işlemini gerçekleştirebilmesi için farklı dil ve platformlara sahip API'ları mevcuttur. Örneğin; Node.js için 'redis' paketi varken, Python için 'redis-py' kütüphanesi mevcuttur. .NET Core için ise StackExchange.Redis kütüphanesinden istifade edeceğiz.
+	
+	*** Redis Insight: Redis Insight arayüzü üzerinden de pub/sub işlemleri gerçekleştirilebilir.
+	
+
+//////*****Redis CLI ile Pub/Sub İşlemleri*******\\\
+
+	1. Powershell'den iki pencere açınız.
+	2. Her ikisinde de Redis CLI'a bağlanınız. docker exec -it 8c60 redis-cli --raw
+	3. BU pencerelerden biri publisher diğeri ise consumer görevi görecektir. Haliyle öncelikle consumer görevi görecek olan da 'subscribe <channelname>'  talimatını vererek gelecek olan mesajlara abone olunuz. 
+	4. Publisher görevi görecek olan pencereden de 'publish <channelname> <message>' talimatını vererek mesajınızı gönderiniz.
+	
+	
+	
+
+/////////******** REDIS REPLICATION *******\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
+
+Replication Davranışı Nedir?
+
+Replication, bir Redıs sunucusundaki tüm verisel yapının farklı bir sunucu tarafından modellenmesi/çoğaltılması/replike edilmesidr.
+-----> Server1 ----> Server2
+
+Replication Davranışındaki Temel Terminolojiler Nelerdir?
+
+-----> Server1 ----> Server2
+-----> (master)----> (slave)
+
+Replication davranışında modellenecek/replikası alınacak olan sunucuya master adını veriyoruz
+Masterın replikasını alan sunucuya ise slave adını veriyoruz.
+
+Replication'ı Uygulcyaiım
+
+	Replication davranışını sergileyebilmek için öncelikle Redis sunuculannı ayağa kaldırmamız gerekmektedir.
+	
+	
+	docker run --name redis-master -p 1453:6379  -d redis
+	docker run --name redis-slave -p 1071:6379  -d redis
+	
+	Ardından master'la slave SUnUCUSU arasındaki replication ilişkisini sağlayabilmek için master'ın IP'sini elde etmemiz gerekmektedir. Bunun için aşağıdaki talimatı çalıştıralım.
+	docker inspect -f "{{.NetworkSettings.IPAddress}}" redis-master
+	
+	ardından son olarak master ile slave arasında replication ilişkisini oluşturalım.
+	docker exec -it redis-slave redis-cli slaveof 172.17.0.2 6379
+											      (master IP) (docker-redis-port)
+												  
+	Herhangi bir sunucunun replicatjon bilgisini edinmek istiyorsanız aşağıdaki talimatı vermeniz yeterli olacaktır;
+	docker exec -it redis-master redis-cli
+<127.0.0.1:6379> info replication
+
+ sonuc
+ # Replication
+role:master
+connected_slaves:1
+slave0:ip=172.17.0.3,port=6379,state=online,offset=424,lag=1,io-thread=0
+master_failover_state:no-failover
+master_replid:f5d667edfa2b0f99549092ec2699f6578f3fba0f
+master_replid2:0000000000000000000000000000000000000000
+master_repl_offset:424
+second_repl_offset:-1
+repl_backlog_active:1
+repl_backlog_size:1048576
+repl_backlog_first_byte_offset:1
+repl_backlog_histlen:424
+
+
+
+
+/////////////////************REDIS SENTINEL*******\\\\\\\\\\\
+
+Redis Sentinel yapılanması, Redis veritabanı için yüksek kullanılabilirlik sağlamak amacıyla geliştirilmiş yönetim servisidir diyebiliriz.
+
+	Ve aşağıdaki durumlarda Redis Sentinel'i kullanmayı tercih edebiliriz.
+	
+	Redis sunucusunun arızalanması durumunda
+	Redis SUNUCUSU arızalandığı taktirde Redis Sentinel servisi ile farklı bir sunucu üzerinden Redis çalışmalanna devam edebilir ve böylece kesintisiz hizmet vermeyi sürdürebilirsiniz.
+	
+	Bakım ve güncelleme süreçlerinde
+	Bakım ve güncelleme süreçlerinde Redis surıUCUSU geçici olarak çalışmaz hale gelmesi durumunda Sentinel ile farklı bir sunucu üzerinden hizmetin kesintisiz verilmesi sağlanabilir.
+	
+	Yüksek trafik Yüksek trafiğin olduğu durumlarda 
+	Redis sunucusunun performansı yetmeyebilir ve Redis gelen taleplere gecikmeli sonuçlar dönebilir. Böyle durumlarda Sentinel ile daha Derformonslı calısmalar gerçekleştirilebilir.
+	
+	Yedekleme ve geri yükleme 
+	Sentinel servisi ile yedekleme ve geri yükleme süreçleri sorunsuz bir şekilde tamamlanması sağlanabilir.
+	
+	
+	Yani anlayacağınız Redis veritabantnın sürekli olarak çalışması gerektiği durumlarda sentinel yapılanması kullanılmaktadır.
+	
+	
+//////*****Redis Sentinel Yapsının Temel Kavramları NelerdiR ?*******\\\\\\\\\
+
+Redis Sentinel, master/slave replikasyon sistemi üzerinde çalışan bir yönetim servisidir. Sentinel, Redis veritabanının sağlığını izler ve herhangi bir problem/kesinti vs. meydana geldiği taktirde otomatik olarak failover(yük devretme) işlemlerini gerçekleştirerek farklı bir SUTIUCU üzerinden Redis hizmetinin kaldığı yerden devam etmesini sağlar.
+
+Redis Sentinel'de: master, slave, sentinel ve failover olmak üzere dört kritik kavram vardır.
+
+			Master
+			Redis veritabanının ana sunUCUSUdUr. Tüm yazma ve okuma işlemleri bu Si-JnUCU üzerinde gerçekleşir. 
+			Yani o anda aktif olan Redis SUNJCUSUnı-ın rolünü ifade eder. BU ana bilgisayar, diğer yedek Redis bilgisayarlanndan(slave) daha öncelikli konumdadır ve bundan dolayı veri yazma ve okuma işlemleri için kullanılır. 
+			Sentinel ise master olan Redis sunucusunun sağlıklı olup olmadığını süreli olarak izleyecek ve sorun OldUğU taktirde başka bir yedek Redis sunucusunu otomatik master olarak işaretleyecektir.
+			
+			Slave 
+			Redis veritabanının yedek sunuculannı ifade eder. Master sunucunun verilerinin replikasyonunu alır ve biryandan da okuma işlemleri için kullanılabilir. 
+			Anlayacağınız slave için Redis master sunucunun yedeklenmiş bir kopyasıdır diyebiliriz. Redis sentinel yapılanmasının uygulandığı bir mimaride, herhangi bir t zamanda 'master' SUnUCU yalnızca bir tane olurken slave ise birden fazla olabilir.
+			
+			Sentinel 
+			Redis veritabanının sağlığını izleyen ve otomatik failover işlemlerini gerçekleştiren bir yönetim servisidir. 
+			Sentinel, Redis veritabanının yüksek kullanılabilirliğini sağlamak ve herhangi bir kesintiye mahal vermeksizin sürdürülebilir kılmak için otomatik olarak çalışmakta ve Redis master sunucusunun sağlıklı olup olmadığını sürekli olarak gözlemlemektedir. Master SUnUCUda bir problem ya da kesinti meydana geldiği taktirde sentinel sunucusu yedek(slave) Redis sunuculardan birinin yükseltilmesi ve ana bilgisayar yerine master yapılması işinden sorumludur. 
+			Sentinel sunucusu, Redis Sentinel yapılanmasının merkezi bileşenidir.
+			Ayrıca Redis Sentinel, sisteme eklenen tüm slave sunucular hakkında bilgi toplamakta ve aralanndan bir master seçmektedir.
+			Sentinel master'ın hangi sunucu olduğunu bilecektir. Dolayısıyla bizler Redis'i kullanacağımız durumlarda önce Sentinel'e en güncel yani master olan sunucuyu soracak, ardından elde ettiğimiz Si-jnocu bilgilerine göre bağlantı oluşturup verişel çalışmalanmızı gerçekleştireceğiz.
+			
+			Failover 
+			Master sunucunun arızalanması durumunda Sentinel tarafından herhangi bir slave'in master olarak atanması işleminin terminolojik karşılığıdır. Ya da bir başka deyişle herhangi bir slave'in mevcut master yerine geçip master olmasına 'failover' denmektedir. 
+			Sentinel sunucusu, failover işlemi gerçekleştirdiği taktirde yeni master'ın IP değerini diğer slave'lere ileterek tüm sunuculannın senkronize olmasını sağlamaktadır.
+
+
+
+
+
+///////******Redis Sentinel Nasıl Çalışır? ********\\\\\\\\\\
+
+Redis Sentinel yapısını genel olarak Tek Bir Sentinel Sunucusunun Olduğu Mimari ve Birden Fazla Sentinel Sunucusunun Olduğu Mimari olmak üzere iki tasanm üzerinden kurgulayabiliriz.
+
+	Şimdi tek ya da birden fazla sentinel sunucusunun olduğu mimari tasarlayabilmek için öncelikle Redis master ve slave sunucularının oluşturulması gerekmektedir.
+	
+	1. Docker container'larının haberleşmesini sağlayabilmek için bir network oluşturunuz.
+								docker network create redis-network
+	
+	2. Redis master sunucusunu oluşturunuz.
+						docker run -d --name redis-master -p 6379:6379 --network redis-network redis redis-server
+	
+	3. Redis slave sunucularını oluşturunuz.
+		
+		docker run -d --name redis-slave1 -p 6380:6379 --network redis-network redis redis-server --slaveof redis-master 6379
+		docker run -d --name redis-slave2 -p 6381:6379 --network redis-network redis redis-server --slaveof redis-master 6379
+		docker run -d --name redis-slave3 -p 6382:6379 --network redis-network redis redis-server --slaveof redis-master 6379
+		
+		
+
+	///***Tek Bir Sentinel Sunucusunun Olduğu Mimari Nasıl Tasarlanır?*****\\\\\
+	
+		Tek bir sentinel sunucusunun olduğu mimari tasarlayabilmek için öncelikle sentinel sunucusunun yapılandırılması gerekmektedir. Bunun için bilgisayarınızın herhangi bir dizininde aşağıdaki gibi sentinel.conf dosyası oluşturunuz ve içeriğini verilen komutlarla doldurunuz.
+		
+		# Sentinel tarafindan izlenecek Master sunucusu:
+		sentinel monitor mymaster 172.18.0.2 6379 1
+							      <internal IP> <Port> <Adet>  Redis master sunucu görevi görecek olan container'ın IP'sidir. Bir container IP'sini bulabilmek için aşağıdaki talimatı çalıştırmanız yeterlidir.
+								  
+								  docker inspect -format='{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <<container_name>>
+		
+		# Master sunucunun tepki vermemesi durumunda Sentine/'in bekleme süresi:
+		sentinel down-after-milliseconds mymaster 5000
+		# Master sunucunun yeniden yapılandırılması için Sentinel'in beklemesi gereken süre:
+		sentinel failover-timeout mymaster 10000
+		# Sentinel tarafindan eşzamanlı olarak kullanılacak slave sayısı:
+		sentinel parallel-syncs mymaster 3
+		
+
+	Şimdi bu konfigürasyon dosyasını hazırladıktan sonra yandaki talimatı vererek bu yapılandırma ayarlarında sentinel sunucusunu(container) ayağa kaldırınız.
+	
+	docker run -d --name redis-sentinel --network redis-network -v D:\personal-repositories\redis-egitim-serisi\sentinel.conf:/usr/local/etc/redis/sentinel.conf  redis redis-sentinel /usr/local/etc/redis/sentinel.conf
+	
+	
+	////*****Birden Fazla Sentinel SUnUCUSlJr-ılJn OldUğU Mimari Nasıl Tasarlanır?****\\\\\
+	
+		# Sentinel tarafindan izlenecek Master sunucusu:
+		sentinel monitor mymaster 172.18.0.2 6379 3
+							      <internal IP> <Port> <Adet>  Redis master sunucu görevi görecek olan container'ın IP'sidir. Bir container IP'sini bulabilmek için aşağıdaki talimatı çalıştırmanız yeterlidir.
+								  
+								  docker inspect -format='{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <<container_name>>
+								  docker inspect -format='{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $(docker ps -aq) bu komut ise tüm ipleri alır
+		
+		# Master sunucunun tepki vermemesi durumunda Sentine/'in bekleme süresi:
+		sentinel down-after-milliseconds mymaster 5000
+		# Master sunucunun yeniden yapılandırılması için Sentinel'in beklemesi gereken süre:
+		sentinel failover-timeout mymaster 10000
+		# Sentinel tarafindan eşzamanlı olarak kullanılacak slave sayısı:
+		sentinel parallel-syncs mymaster 3
+										<slave adet>
+										
+	
+	docker run -d --name redis-sentinel-1 -p 6383:26379 --network redis-network -v D:\personal-repositories\redis-egitim-serisi\sentinel.conf:/usr/local/etc/redis/sentinel.conf  redis redis-sentinel /usr/local/etc/redis/sentinel.conf
+	docker run -d --name redis-sentinel-2 -p 6384:26379 --network redis-network -v D:\personal-repositories\redis-egitim-serisi\sentinel.conf:/usr/local/etc/redis/sentinel.conf  redis redis-sentinel /usr/local/etc/redis/sentinel.conf
+	docker run -d --name redis-sentinel-3 -p 6385:26379 --network redis-network -v D:\personal-repositories\redis-egitim-serisi\sentinel.conf:/usr/local/etc/redis/sentinel.conf  redis redis-sentinel /usr/local/etc/redis/sentinel.conf
+	
+	
+	///****sentinel.conf Talimatları***\\\\
+	
+	
+		# Sentinel tarafindan izlenecek Master sunucusu:
+		sentinel monitor mymaster 172.18.0.2 6379 3
+			Bu talimat, 172.18.0.2 IP adresindeki 6379 portuna karşılık gelen Redis naster sunucusunun izleneceğini ifade etmekte ve bu sunucuya 'mymaster' adını vermektedir.	
+			Ayrıca sondaki 3 değen bu master sunucusunu kaç adet sentinel sunucusunun onaylayacağını/kontrol edeceğini ifade eder. Anlayacağınız ne kadar sentinel sunucusu varsa buradaki sayı onu ifade etmektedir.			
+		
+		# Master sunucunun tepki vermemesi durumunda Sentine/'in bekleme süresi:
+		sentinel down-after-milliseconds mymaster 5000
+		Bu talimat ise sentinel yapılanmasının 'mymaster' sunucusunda olası bir sıkıntı meydana geldiği taktirde sorumluluğun(yani master'lığın) başka bir Redis sunucusuna(slave) aktarılması kararının belirlenmesi için ne kadar bekleneceğini milisaniye cinsinden belirtmektedir.
+		Bu örnekte ise sentinel sunucusu, master sunucusuna 5 saniye boyunca erişilemediğini tespit ederse failover işlemini başlatacaktır.
+		
+		# Master sunucunun yeniden yapılandırılması için Sentinel'in beklemesi gereken süre:
+		sentinel failover-timeout mymaster 10000
+		Bu talimatta ise sentinel'in failover sürecini gerçekleştirirken timeout süresini belirlemektedir.
+		
+		# Sentinel tarafindan eşzamanlı olarak kullanılacak slave sayısı:
+		sentinel parallel-syncs mymaster 3
+		Bu komut ise sentinel'in birden fazla yedek sunucuya(slave) eşzamanlı olarak senkronize edeceği sayıyı belirtmektedir. Yani ne kadar slave sunucu varsa buradaki sayısal değer onu ifade edecektir.
+		
+		
+		Not Redis Insight'ta sentinel sunucularını eklemek için  Redis Sentinel butonu tıklaarak eklenir.
