@@ -385,5 +385,15 @@ Redis Sentinel yapısını genel olarak Tek Bir Sentinel Sunucusunun Olduğu Mim
 		Bu komut ise sentinel'in birden fazla yedek sunucuya(slave) eşzamanlı olarak senkronize edeceği sayıyı belirtmektedir. Yani ne kadar slave sunucu varsa buradaki sayısal değer onu ifade edecektir.
 		
 		
-		Not Redis Insight'ta sentinel sunucularını eklemek için  Redis Sentinel butonu tıklaarak eklenir..
+		Not Redis Insight'ta sentinel sunucularını eklemek için  Redis Sentinel butonu tıklaarak eklenir.
+
+///////***** Ekstra Bilgiler - özet *****\\\\\\
+
+	Redis sentinel, Redis veritabanının master sunucusu düşmesi durumunda başka bir yedek sunucunun otomatik olarak yerine geçmesini
+	ve veri hizmetlerinin kesintisiz devam etmesini sağlamaktadır-
+	
+	Sentinel, master sunucusunun durumunu izlemek ve değişiklerini algılamak için diğer sentinel sunucularıyla birlikte çalışmaktadır-
+	
+	Sentinel mimarisinde birkaç sentinel sunucusuyla çalışılması onerilmektedir- Bu sentinel sunucularının da kesintisiz gorevini yapmasını
+garanti hale getirecektir.
 		
